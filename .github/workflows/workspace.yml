@@ -20,6 +20,12 @@ jobs:
           toolchain: 1.95.0
           components: clippy
       - run: cargo clippy --all -- -D warnings
+      # Without this arm no feature-gated module in the workspace is linted: `shake`'s
+      # `parallel` module and everything behind `zeroize` are invisible to the default-feature
+      # run above. Note what it still does NOT reach: `#[cfg(test)]` modules, which need
+      # `--all-targets`, and that cannot be added here while sibling crates' benches require
+      # nightly (`#![feature(test)]`).
+      - run: cargo clippy --all --all-features -- -D warnings
 
   rustfmt:
     runs-on: ubuntu-latest

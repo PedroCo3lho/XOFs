@@ -54,6 +54,51 @@ jobs:
       - uses: RustCrypto/actions/cargo-hack-install@master
       - run: cargo hack test --feature-powerset
 
+  # `multi_digest`'s shared-permutation path only runs on a backend that permutes several states
+  # at once, and `ubuntu-latest` with no `--cfg keccak_backend` selects `soft`, whose width is
+  # one. Without these two jobs no runner ever executes a vendor parallel kernel. The shape is
+  # `sponges`' own `.github/workflows/keccak.yml`, which already forces every backend and already
+  # has the `aarch64-apple-darwin` entry.
+  test-backends:
+    strategy:
+      matrix:
+        rust:
+          - 1.85.0
+          - stable
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: RustCrypto/actions/cargo-cache@master
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          targets: aarch64-apple-darwin
+      - run: cargo test --target aarch64-apple-darwin --features parallel
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg keccak_backend="aarch64_sha3"'
+        run: cargo test --release --target aarch64-apple-darwin --features parallel
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg keccak_backend="soft"'
+        run: cargo test --release --target aarch64-apple-darwin --features parallel
+
+  test-simd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: RustCrypto/actions/cargo-cache@master
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg keccak_backend="simd128"'
+        run: cargo test --features parallel
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg keccak_backend="simd256"'
+        run: cargo test --features parallel
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg keccak_backend="simd512"'
+        run: cargo test --features parallel
+
   minimal-versions:
     uses: RustCrypto/actions/.github/workflows/minimal-versions.yml@master
     with:

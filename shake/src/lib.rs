@@ -9,6 +9,8 @@
 pub use digest;
 pub use digest::{ExtendableOutput, Update, XofReader};
 
+mod batch;
+
 use core::fmt;
 use digest::{
     CollisionResistance, ExtendableOutputReset, HashMarker, Reset,
@@ -70,10 +72,10 @@ impl<const RATE: usize> Reset for Shake<RATE> {
     }
 }
 
+const SHAKE_PAD: u8 = 0x1F;
+
 impl<const RATE: usize> Shake<RATE> {
     fn pad(&mut self) {
-        const SHAKE_PAD: u8 = 0x1F;
-
         let pos = self.cursor.pos();
         let word_offset = pos / 8;
         let byte_offset = pos % 8;

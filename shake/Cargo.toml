@@ -24,6 +24,7 @@ hex-literal = "1"
 [features]
 default = ["alloc"]
 alloc = ["digest/alloc"]
+parallel = ["keccak/parallel"]
 zeroize = ["digest/zeroize", "sponge-cursor/zeroize"]
 
 [lints]
